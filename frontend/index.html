@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <!-- SECURITY -->
+
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta http-equiv="X-Frame-Options" content="DENY">
+    <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Quiz Platform</title>
+
+    <style>
+
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body{
+            height:100vh;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            background: linear-gradient(
+                135deg,
+                #141e30,
+                #243b55
+            );
+        }
+
+        .container{
+            width:420px;
+            background:white;
+            padding:40px;
+            border-radius:20px;
+            box-shadow:0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        /* TITLE */
+
+        .title{
+            text-align:center;
+            margin-bottom:30px;
+        }
+
+        .title h1{
+            color:#243b55;
+            margin-bottom:10px;
+            font-size:34px;
+        }
+
+        .title p{
+            color:gray;
+            font-size:14px;
+        }
+
+        /* TABS */
+
+        .tabs{
+            display:flex;
+            margin-bottom:25px;
+            border-radius:10px;
+            overflow:hidden;
+            border:1px solid #ddd;
+        }
+
+        .tab-btn{
+            flex:1;
+            padding:14px;
+            border:none;
+            cursor:pointer;
+            background:#f2f2f2;
+            font-size:16px;
+            transition:0.3s;
+        }
+
+        .active{
+            background:#243b55;
+            color:white;
+        }
+
+        /* FORM */
+
+        .form{
+            display:flex;
+            flex-direction:column;
+        }
+
+        input{
+            padding:14px;
+            margin-bottom:15px;
+            border:1px solid #ccc;
+            border-radius:10px;
+            font-size:15px;
+            transition:0.3s;
+        }
+
+        input:focus{
+            outline:none;
+            border-color:#243b55;
+            box-shadow:0 0 5px rgba(36,59,85,0.4);
+        }
+
+        /* BUTTON */
+
+        button.submit-btn{
+            padding:14px;
+            border:none;
+            border-radius:10px;
+            background:#243b55;
+            color:white;
+            font-size:16px;
+            cursor:pointer;
+            transition:0.3s;
+        }
+
+        button.submit-btn:hover{
+            background:#141e30;
+        }
+
+        /* HIDE */
+
+        .hidden{
+            display:none;
+        }
+
+        /* FOOTER */
+
+        .footer-text{
+            text-align:center;
+            margin-top:20px;
+            color:gray;
+            font-size:14px;
+        }
+
+        /* MESSAGE */
+
+        .message{
+            background:#d4edda;
+            color:#155724;
+            padding:12px;
+            border-radius:10px;
+            margin-bottom:20px;
+            display:none;
+            text-align:center;
+        }
+
+        /* ERROR */
+
+        .error{
+            background:#f8d7da;
+            color:#721c24;
+            padding:12px;
+            border-radius:10px;
+            margin-bottom:20px;
+            display:none;
+            text-align:center;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- TITLE -->
+
+    <div class="title">
+
+        <h1>Quiz Platform</h1>
+
+        <p>
+            Test your skills with
+            interactive quizzes
+        </p>
+
+    </div>
+
+    <!-- MESSAGE -->
+
+    <div class="message" id="successMessage"></div>
+
+    <!-- ERROR -->
+
+    <div class="error" id="errorMessage"></div>
+
+    <!-- TABS -->
+
+    <div class="tabs">
+
+        <button
+        class="tab-btn active"
+        onclick="showLogin()">
+
+            Login
+
+        </button>
+
+        <button
+        class="tab-btn"
+        onclick="showSignup()">
+
+            Sign Up
+
+        </button>
+
+    </div>
+
+    <!-- LOGIN FORM -->
+
+    <div id="loginForm" class="form">
+
+        <input
+        type="text"
+        id="loginUsername"
+        placeholder="Username">
+
+        <input
+        type="password"
+        id="loginPassword"
+        placeholder="Password">
+
+        <button
+        class="submit-btn"
+        onclick="login()">
+
+            Login
+
+        </button>
+
+    </div>
+
+    <!-- SIGNUP FORM -->
+
+    <div
+    id="signupForm"
+    class="form hidden">
+
+        <input
+        type="text"
+        id="signupUsername"
+        placeholder="Create Username">
+
+        <input
+        type="email"
+        id="signupEmail"
+        placeholder="Enter Email">
+
+        <input
+        type="password"
+        id="signupPassword"
+        placeholder="Create Password">
+
+        <button
+        class="submit-btn"
+        onclick="signup()">
+
+            Create Account
+
+        </button>
+
+    </div>
+
+    <!-- FOOTER -->
+
+    <div class="footer-text">
+
+        Online Quiz Platform © 2026
+
+    </div>
+
+</div>
+
+<script>
+
+/* =========================================
+   ELEMENTS
+========================================= */
+
+const loginForm =
+document.getElementById('loginForm');
+
+const signupForm =
+document.getElementById('signupForm');
+
+const buttons =
+document.querySelectorAll('.tab-btn');
+
+const successMessage =
+document.getElementById('successMessage');
+
+const errorMessage =
+document.getElementById('errorMessage');
+
+/* =========================================
+   SHOW SUCCESS MESSAGE
+========================================= */
+
+function showSuccess(message){
+
+    successMessage.style.display =
+    'block';
+
+    errorMessage.style.display =
+    'none';
+
+    successMessage.innerText =
+    message;
+
+    setTimeout(()=>{
+
+        successMessage.style.display =
+        'none';
+
+    },3000);
+}
+
+/* =========================================
+   SHOW ERROR MESSAGE
+========================================= */
+
+function showError(message){
+
+    errorMessage.style.display =
+    'block';
+
+    successMessage.style.display =
+    'none';
+
+    errorMessage.innerText =
+    message;
+
+    setTimeout(()=>{
+
+        errorMessage.style.display =
+        'none';
+
+    },3000);
+}
+
+/* =========================================
+   SHOW LOGIN
+========================================= */
+
+function showLogin(){
+
+    loginForm.classList.remove('hidden');
+
+    signupForm.classList.add('hidden');
+
+    buttons[0].classList.add('active');
+
+    buttons[1].classList.remove('active');
+}
+
+/* =========================================
+   SHOW SIGNUP
+========================================= */
+
+function showSignup(){
+
+    signupForm.classList.remove('hidden');
+
+    loginForm.classList.add('hidden');
+
+    buttons[1].classList.add('active');
+
+    buttons[0].classList.remove('active');
+}
+
+/* =========================================
+   SIGNUP
+========================================= */
+
+function signup(){
+
+    const username =
+    document.getElementById(
+    'signupUsername'
+    ).value;
+
+    const email =
+    document.getElementById(
+    'signupEmail'
+    ).value;
+
+    const password =
+    document.getElementById(
+    'signupPassword'
+    ).value;
+
+    /* VALIDATION */
+
+    if(!username || !email || !password){
+
+        showError(
+        'Please fill all fields'
+        );
+
+        return;
+    }
+
+    /* GET USERS */
+
+    const users =
+    JSON.parse(
+    localStorage.getItem('users')
+    ) || [];
+
+    /* CHECK EXISTING USER */
+
+    const userExists =
+    users.find(user =>
+
+        user.username === username
+    );
+
+    if(userExists){
+
+        showError(
+        'Username already exists'
+        );
+
+        return;
+    }
+
+    /* SAVE USER */
+
+    users.push({
+
+        username,
+        email,
+        password
+
+    });
+
+    localStorage.setItem(
+    'users',
+    JSON.stringify(users)
+    );
+
+    showSuccess(
+    'Account Created Successfully'
+    );
+
+    /* CLEAR FORM */
+
+    document.getElementById(
+    'signupUsername'
+    ).value = '';
+
+    document.getElementById(
+    'signupEmail'
+    ).value = '';
+
+    document.getElementById(
+    'signupPassword'
+    ).value = '';
+
+    showLogin();
+}
+
+/* =========================================
+   LOGIN
+========================================= */
+
+function login(){
+
+    const username =
+    document.getElementById(
+    'loginUsername'
+    ).value;
+
+    const password =
+    document.getElementById(
+    'loginPassword'
+    ).value;
+
+    /* VALIDATION */
+
+    if(!username || !password){
+
+        showError(
+        'Please fill all fields'
+        );
+
+        return;
+    }
+
+    /* GET USERS */
+
+    const users =
+    JSON.parse(
+    localStorage.getItem('users')
+    ) || [];
+
+    /* CHECK USER */
+
+    const validUser =
+    users.find(user =>
+
+        user.username === username &&
+
+        user.password === password
+    );
+
+    if(validUser){
+
+        localStorage.setItem(
+        'username',
+        username
+        );
+
+        showSuccess(
+        'Login Successful'
+        );
+
+        setTimeout(()=>{
+
+            window.location.href =
+            'quiz.html';
+
+        },1000);
+    }
+
+    else{
+
+        showError(
+        'Invalid Username or Password'
+        );
+    }
+}
+
+</script>
+
+</body>
+</html>

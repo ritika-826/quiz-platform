@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta http-equiv="X-Frame-Options" content="DENY">
+    <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Quiz Platform</title>
+
+    <style>
+
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body{
+            background:#f4f7fc;
+            min-height:100vh;
+        }
+
+        .navbar{
+            background:#141e30;
+            color:white;
+            padding:20px 40px;
+
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+        }
+
+        .navbar h2{
+            font-size:28px;
+        }
+
+        .user-box{
+            background:#243b55;
+            padding:10px 20px;
+            border-radius:10px;
+        }
+
+        .container{
+            max-width:950px;
+            margin:40px auto;
+            background:white;
+            padding:40px;
+            border-radius:20px;
+            box-shadow:0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .quiz-header{
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            margin-bottom:30px;
+        }
+
+        .quiz-header h1{
+            color:#243b55;
+        }
+
+        .timer{
+            background:#ff4d4d;
+            color:white;
+            padding:10px 20px;
+            border-radius:10px;
+            font-size:18px;
+            font-weight:bold;
+        }
+
+        .progress-container{
+            width:100%;
+            background:#ddd;
+            border-radius:10px;
+            margin-bottom:25px;
+            overflow:hidden;
+        }
+
+        .progress-bar{
+            width:0%;
+            height:12px;
+            background:#243b55;
+            transition:0.5s;
+        }
+
+        .question-card{
+            background:#f9f9f9;
+            padding:25px;
+            border-radius:15px;
+            margin-bottom:25px;
+            border-left:5px solid #243b55;
+        }
+
+        .question-card h3{
+            margin-bottom:20px;
+            color:#333;
+            line-height:1.5;
+        }
+
+        .option{
+            margin-bottom:15px;
+        }
+
+        .option label{
+            cursor:pointer;
+            display:block;
+            background:white;
+            padding:14px;
+            border-radius:10px;
+            border:1px solid #ddd;
+        }
+
+        .option label:hover{
+            background:#eef3ff;
+            border-color:#243b55;
+        }
+
+        input[type="radio"]{
+            margin-right:10px;
+        }
+
+        .badge{
+            display:inline-block;
+            background:#243b55;
+            color:white;
+            padding:6px 12px;
+            border-radius:20px;
+            font-size:12px;
+        }
+
+        .difficulty{
+            color:#666;
+            font-size:14px;
+        }
+
+        .btn-group{
+            display:flex;
+            justify-content:space-between;
+            margin-top:30px;
+        }
+
+        button{
+            padding:14px 25px;
+            border:none;
+            border-radius:10px;
+            cursor:pointer;
+            font-size:16px;
+        }
+
+        .submit-btn{
+            background:#243b55;
+            color:white;
+        }
+
+        .logout-btn{
+            background:#ff4d4d;
+            color:white;
+        }
+
+        .voice-btn{
+            background:#28a745;
+            color:white;
+            margin-top:10px;
+            width:100%;
+        }
+
+        textarea{
+            width:100%;
+            margin-top:15px;
+            padding:15px;
+            border-radius:10px;
+            border:1px solid #ccc;
+            resize:none;
+            height:100px;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="navbar">
+
+    <h2>Quiz Platform</h2>
+
+    <div class="user-box">
+
+        Welcome,
+        <span id="username"></span>
+
+    </div>
+
+</div>
+
+<div class="container">
+
+    <div class="quiz-header">
+
+        <h1>Quiz Questions</h1>
+
+        <div class="timer" id="timer">
+            05:00
+        </div>
+
+    </div>
+
+    <div class="progress-container">
+
+        <div
+        class="progress-bar"
+        id="progressBar">
+        </div>
+
+    </div>
+
+    <div id="question-box"></div>
+
+    <div class="btn-group">
+
+        <button
+        class="logout-btn"
+        onclick="logout()">
+
+            Logout
+
+        </button>
+
+        <button
+        class="submit-btn"
+        onclick="submitQuiz()">
+
+            Submit Quiz
+
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+/* =========================================
+   AUTH CHECK
+========================================= */
+
+const username =
+localStorage.getItem('username');
+
+if(!username){
+
+    alert('Unauthorized Access');
+
+    window.location.href =
+    'index.html';
+}
+
+document.getElementById(
+'username'
+).innerText = username;
+
+/* =========================================
+   TIMER
+========================================= */
+
+let timeLeft = 300;
+
+const timer =
+document.getElementById('timer');
+
+const countdown = setInterval(()=>{
+
+    let minutes =
+    Math.floor(timeLeft / 60);
+
+    let seconds =
+    timeLeft % 60;
+
+    seconds =
+    seconds < 10 ?
+    '0' + seconds :
+    seconds;
+
+    timer.innerText =
+    `${minutes}:${seconds}`;
+
+    timeLeft--;
+
+    if(timeLeft < 0){
+
+        clearInterval(countdown);
+
+        submitQuiz();
+    }
+
+},1000);
+
+/* =========================================
+   LOAD QUESTIONS
+========================================= */
+
+function loadQuestions(){
+
+    const data =
+    JSON.parse(
+    localStorage.getItem('questions')
+    ) || [];
+
+    const questionBox =
+    document.getElementById(
+    'question-box'
+    );
+
+    questionBox.innerHTML = '';
+
+    data.forEach((q,index)=>{
+
+        let optionsHTML = '';
+
+        /* MCQ */
+
+        if(q.type === 'mcq'){
+
+            q.options.forEach(
+            (option,optIndex)=>{
+
+                const optionLetter =
+                ['A','B','C','D'][optIndex];
+
+                optionsHTML += `
+
+                    <div class="option">
+
+                        <label>
+
+                            <input
+                            type="radio"
+                            name="q${index}"
+                            value="${option}">
+
+                            <strong>
+                                ${optionLetter}.
+                            </strong>
+
+                            ${option}
+
+                        </label>
+
+                    </div>
+
+                `;
+            });
+
+            optionsHTML += `
+
+                <button
+                class="voice-btn"
+                onclick="startVoiceMCQ(${index})">
+
+                    🎤 Speak Option
+
+                </button>
+
+            `;
+        }
+
+        /* TRUE FALSE */
+
+        else if(
+        q.type === 'truefalse'
+        ){
+
+            optionsHTML = `
+
+                <div class="option">
+
+                    <label>
+
+                        <input
+                        type="radio"
+                        name="q${index}"
+                        value="True">
+
+                        True
+
+                    </label>
+
+                </div>
+
+                <div class="option">
+
+                    <label>
+
+                        <input
+                        type="radio"
+                        name="q${index}"
+                        value="False">
+
+                        False
+
+                    </label>
+
+                </div>
+
+                <button
+                class="voice-btn"
+                onclick="startVoiceMCQ(${index})">
+
+                    🎤 Speak True/False
+
+                </button>
+
+            `;
+        }
+
+        /* SHORT ANSWER */
+
+        else{
+
+            optionsHTML = `
+
+                <textarea
+                id="textarea-${index}"
+                placeholder=
+                "Write your answer here...">
+                </textarea>
+
+                <button
+                class="voice-btn"
+                onclick="startVoiceText(${index})">
+
+                    🎤 Voice Answer
+
+                </button>
+
+            `;
+        }
+
+        questionBox.innerHTML += `
+
+            <div class="question-card">
+
+                <div style="
+                    display:flex;
+                    justify-content:
+                    space-between;
+                    align-items:center;
+                    margin-bottom:15px;
+                ">
+
+                    <span class="badge">
+
+                        ${q.type.toUpperCase()}
+
+                    </span>
+
+                    <span class="difficulty">
+
+                        Difficulty:
+                        ${q.difficulty || 'Easy'}
+
+                    </span>
+
+                </div>
+
+                <h3>
+
+                    ${index + 1}.
+                    ${q.question}
+
+                </h3>
+
+                ${optionsHTML}
+
+            </div>
+
+        `;
+    });
+
+    document
+    .querySelectorAll(
+    'input[type="radio"]'
+    )
+    .forEach(input=>{
+
+        input.addEventListener(
+        'change',
+        ()=>{
+
+            updateProgress(
+            data.length
+            );
+
+        });
+    });
+
+    document
+    .querySelectorAll('textarea')
+    .forEach(textarea=>{
+
+        textarea.addEventListener(
+        'input',
+        ()=>{
+
+            updateProgress(
+            data.length
+            );
+
+        });
+
+    });
+}
+
+/* =========================================
+   UPDATE PROGRESS
+========================================= */
+
+function updateProgress(total){
+
+    let answered = 0;
+
+    document
+    .querySelectorAll(
+    '.question-card'
+    )
+    .forEach(card=>{
+
+        const radio =
+        card.querySelector(
+        'input[type="radio"]:checked'
+        );
+
+        const textarea =
+        card.querySelector(
+        'textarea'
+        );
+
+        if(radio){
+
+            answered++;
+        }
+
+        else if(
+            textarea &&
+            textarea.value.trim()
+            !== ''
+        ){
+
+            answered++;
+        }
+    });
+
+    const percent =
+    (answered / total) * 100;
+
+    document.getElementById(
+    'progressBar'
+    ).style.width =
+    percent + '%';
+}
+
+/* =========================================
+   VOICE FOR MCQ
+========================================= */
+
+/* =========================================
+   VOICE FOR MCQ
+========================================= */
+
+function startVoiceMCQ(index){
+
+    if(!('webkitSpeechRecognition' in window)){
+
+        alert(
+        'Voice recognition not supported'
+        );
+
+        return;
+    }
+
+    const recognition =
+    new webkitSpeechRecognition();
+
+    recognition.lang = 'en-US';
+
+    recognition.continuous = false;
+
+    recognition.interimResults = false;
+
+    recognition.start();
+
+    recognition.onresult = function(event){
+
+        let voiceText =
+        event.results[0][0]
+        .transcript
+        .trim()
+        .toLowerCase();
+
+        console.log(
+        "Voice Input:",
+        voiceText
+        );
+
+        const radios =
+        document.querySelectorAll(
+        `input[name="q${index}"]`
+        );
+
+        let matched = false;
+
+        radios.forEach((radio,optIndex)=>{
+
+            const optionText =
+            radio.value
+            .trim()
+            .toLowerCase();
+
+            const optionLetter =
+            ['a','b','c','d'][optIndex];
+
+            /* OPTION LETTER MATCH */
+
+            if(
+                voiceText === optionLetter ||
+                voiceText === `option ${optionLetter}`
+            ){
+
+                radio.checked = true;
+
+                matched = true;
+            }
+
+            /* TRUE FALSE */
+
+            else if(
+                optionText === voiceText
+            ){
+
+                radio.checked = true;
+
+                matched = true;
+            }
+
+            /* FULL OPTION MATCH */
+
+            else if(
+                optionText.includes(voiceText)
+            ){
+
+                radio.checked = true;
+
+                matched = true;
+            }
+
+            /* VOICE CONTAINS OPTION */
+
+            else if(
+                voiceText.includes(optionText)
+            ){
+
+                radio.checked = true;
+
+                matched = true;
+            }
+
+        });
+
+        if(!matched){
+
+            alert(
+            'No matching option found'
+            );
+        }
+
+        updateProgress(
+            JSON.parse(
+            localStorage.getItem('questions')
+            ).length
+        );
+    };
+
+    recognition.onerror = function(){
+
+        alert(
+        'Voice recognition failed'
+        );
+    };
+}
+/* =========================================
+   VOICE FOR TEXTAREA
+========================================= */
+
+function startVoiceText(index){
+
+    if(!('webkitSpeechRecognition' in window)){
+
+        alert(
+        'Voice recognition not supported'
+        );
+
+        return;
+    }
+
+    const recognition =
+    new webkitSpeechRecognition();
+
+    recognition.lang = 'en-US';
+
+    recognition.start();
+
+    recognition.onresult = function(event){
+
+        const voiceText =
+        event.results[0][0]
+        .transcript;
+
+        const textarea =
+        document.getElementById(
+        `textarea-${index}`
+        );
+
+        textarea.value = voiceText;
+
+        textarea.dispatchEvent(
+            new Event('input')
+        );
+
+        updateProgress(
+            JSON.parse(
+            localStorage.getItem('questions')
+            ).length
+        );
+    };
+}
+
+/* =========================================
+   SUBMIT QUIZ
+========================================= */
+
+async function submitQuiz(){
+
+    clearInterval(countdown);
+
+    const answers = [];
+
+    document
+    .querySelectorAll('.question-card')
+    .forEach((card,index)=>{
+
+        const selected =
+        document.querySelector(
+        `input[name="q${index}"]:checked`
+        );
+
+        const textarea =
+        card.querySelector('textarea');
+
+        let answer = '';
+
+        if(selected){
+            answer = selected.value;
+        }
+        else if(textarea){
+            answer = textarea.value;
+        }
+
+        answers.push(answer);
+    });
+
+    const questions =
+    JSON.parse(
+    localStorage.getItem('questions')
+    ) || [];
+
+    let score = 0;
+
+    answers.forEach((ans,index)=>{
+
+        if(
+            ans.trim().toLowerCase() ===
+            questions[index].answer
+            .trim()
+            .toLowerCase()
+        ){
+            score++;
+        }
+
+    });
+
+    localStorage.setItem(
+        'score',
+        score
+    );
+
+    localStorage.setItem(
+        'totalQuestions',
+        questions.length
+    );
+
+    window.location.href =
+    'result.html';
+}
+
+/* =========================================
+   LOGOUT
+========================================= */
+
+function logout(){
+
+    localStorage.removeItem('username');
+
+    localStorage.removeItem('score');
+
+    window.location.href =
+    'index.html';
+}
+
+/* =========================================
+   START
+========================================= */
+
+loadQuestions();
+
+</script>
+
+</body>
+</html>

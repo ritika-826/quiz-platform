@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="X-Frame-Options" content="DENY">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Quiz Result</title>
+
+<style>
+/* SAME CSS */
+*{margin:0;padding:0;box-sizing:border-box;font-family: Arial, sans-serif;}
+body{min-height:100vh;display:flex;justify-content:center;align-items:center;background:linear-gradient(135deg,#141e30,#243b55);padding:20px;}
+.result-container{width:500px;background:white;padding:40px;border-radius:25px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,0.3);}
+.trophy{font-size:70px;margin-bottom:15px;}
+h1{color:#243b55;margin-bottom:10px;}
+.username{color:#666;margin-bottom:20px;}
+.circle-wrap{width:180px;height:180px;margin:20px auto;}
+.circle{width:180px;height:180px;border-radius:50%;background:#e6e6e6;display:flex;justify-content:center;align-items:center;}
+.inside-circle{width:140px;height:140px;background:white;border-radius:50%;display:flex;justify-content:center;align-items:center;}
+.score{font-size:40px;font-weight:bold;color:#243b55;}
+.status{margin-top:10px;font-size:22px;font-weight:bold;}
+.message{color:#666;margin-top:20px;}
+.stats{display:flex;gap:15px;margin-top:30px;}
+.stat-card{flex:1;background:#f4f7fc;padding:20px;border-radius:15px;}
+.performance-box{margin-top:30px;}
+.bar{width:100%;height:15px;background:#ddd;border-radius:20px;}
+.bar-fill{height:100%;width:0%;background:#243b55;}
+.date{margin-top:20px;color:#777;}
+.btn-group{margin-top:35px;display:flex;gap:15px;}
+button{flex:1;padding:14px;border:none;border-radius:12px;font-size:16px;cursor:pointer;}
+.retry-btn{background:#243b55;color:white;}
+.logout-btn{background:#ff4d4d;color:white;}
+.certificate-btn{background:#28a745;color:white;margin-top:15px;}
+#certificate{display:none;width:900px;padding:50px;border:10px solid #243b55;margin:auto;text-align:center;background:white;}
+</style>
+</head>
+
+<body>
+
+<div class="result-container">
+
+<div class="trophy">🏆</div>
+
+<h1>Quiz Completed</h1>
+
+<div class="username">
+Congratulations,
+<span id="username"></span>
+</div>
+
+<div class="circle-wrap">
+<div class="circle" id="circle">
+<div class="inside-circle">
+<div class="score" id="score">0/0</div>
+</div>
+</div>
+</div>
+
+<div class="status" id="status"></div>
+
+<p class="message">
+Great effort! Continue practicing to improve your quiz performance and knowledge.
+</p>
+
+<div class="stats">
+<div class="stat-card"><h3>Correct</h3><p id="correctAnswers">0</p></div>
+<div class="stat-card"><h3>Wrong</h3><p id="wrongAnswers">0</p></div>
+<div class="stat-card"><h3>Accuracy</h3><p id="accuracy">0%</p></div>
+</div>
+
+<div class="performance-box">
+<div class="bar">
+<div class="bar-fill" id="barFill"></div>
+</div>
+</div>
+
+<div class="date" id="date"></div>
+
+<div class="btn-group">
+<button class="retry-btn" onclick="retryQuiz()">Retry Quiz</button>
+<button class="logout-btn" onclick="logout()">Logout</button>
+</div>
+
+<!-- ✅ CERTIFICATE BUTTON -->
+<button class="certificate-btn" onclick="generateCertificate()">
+Download Certificate
+</button>
+
+</div>
+
+<!-- ✅ CERTIFICATE DESIGN -->
+<div id="certificate">
+<h1>Certificate of Achievement</h1>
+<p>This certificate is awarded to</p>
+<h2 id="certName"></h2>
+<p>For successfully completing the Quiz</p>
+<h3 id="certScore"></h3>
+<p>Date: <span id="certDate"></span></p>
+</div>
+
+<script>
+
+/* AUTH CHECK */
+const username = localStorage.getItem('username');
+if(!username){
+alert('Unauthorized Access');
+window.location.href = 'index.html';
+}
+
+/* SHOW USERNAME */
+document.getElementById('username').innerText = username;
+
+/* GET QUESTIONS */
+const questions = JSON.parse(localStorage.getItem('questions')) || [];
+const totalQuestions = questions.length;
+
+/* GET SCORE */
+const score = parseInt(localStorage.getItem('score')) || 0;
+
+/* SHOW SCORE */
+document.getElementById('score').innerText = `${score}/${totalQuestions}`;
+
+/* STATUS */
+const status = document.getElementById('status');
+
+if(score >= totalQuestions * 0.8){
+status.innerText = "Excellent Performance 🎉";
+status.style.color = "green";
+}
+else if(score >= totalQuestions * 0.5){
+status.innerText = "Good Job 👍";
+status.style.color = "orange";
+}
+else{
+status.innerText = "Keep Practicing 📚";
+status.style.color = "red";
+}
+
+/* STATS */
+const correct = score;
+const wrong = totalQuestions - correct;
+
+const accuracy = totalQuestions > 0
+? Math.round((correct / totalQuestions) * 100)
+: 0;
+
+document.getElementById('correctAnswers').innerText = correct;
+document.getElementById('wrongAnswers').innerText = wrong;
+document.getElementById('accuracy').innerText = accuracy + "%";
+
+/* PERFORMANCE BAR */
+document.getElementById('barFill').style.width = accuracy + "%";
+
+/* SCORE CIRCLE */
+const degrees = (accuracy / 100) * 360;
+document.getElementById('circle').style.background =
+`conic-gradient(#243b55 ${degrees}deg,#e6e6e6 ${degrees}deg)`;
+
+/* DATE */
+const now = new Date();
+document.getElementById('date').innerText =
+"Completed on: " + now.toLocaleString();
+
+/* RETRY */
+function retryQuiz(){
+window.location.href = 'quiz.html';
+}
+
+/* LOGOUT */
+function logout(){
+localStorage.removeItem('username');
+localStorage.removeItem('score');
+window.location.href = 'index.html';
+}
+
+/* ✅ CERTIFICATE FUNCTION */
+function generateCertificate(){
+document.getElementById('certName').innerText = username;
+document.getElementById('certScore').innerText = `Score: ${score}/${totalQuestions}`;
+document.getElementById('certDate').innerText = new Date().toLocaleDateString();
+
+const cert = document.getElementById('certificate');
+cert.style.display = 'block';
+
+window.print();
+
+cert.style.display = 'none';
+}
+
+</script>
+
+</body>
+</html>
